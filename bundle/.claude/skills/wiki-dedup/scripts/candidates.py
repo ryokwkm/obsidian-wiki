@@ -66,6 +66,9 @@ WIKILINK_TARGET = re.compile(r"\[\[([^\]|]*)(\|[^\]]*)?\]\]")
 
 # 本文が短すぎるページは containment が跳ねる（stub 同士が 1.0 になる）。
 MIN_GRAMS = 40
+# 長い側がこの倍率以上なら `length-skew` の印を付ける。containment の分母は短い側なので、
+# 長いページは短いページの trigram を内容と関係なく多く含み、長さだけで上位に来うる
+LENGTH_SKEW = 5
 
 
 def load_ignore(vault: Path) -> frozenset[str]:
@@ -243,6 +246,8 @@ def score_pair(a: dict, b: dict) -> dict:
     elif len(shared) >= 2:
         bonus += 0.05
         signals.append(f"tags×{len(shared)}")
+    if max(a["chars"], b["chars"]) >= LENGTH_SKEW * min(a["chars"], b["chars"]):
+        signals.append("length-skew")
     return {
         "a": a["node_id"],
         "b": b["node_id"],

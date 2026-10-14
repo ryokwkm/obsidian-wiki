@@ -104,6 +104,10 @@ class SourceIdTest(unittest.TestCase):
     def test_wiki_pages_are_llm_generated(self):
         self.assertEqual(self.ids(["entities/調査.md"]), {"wiki:entities/調査.md": "llm_generated"})
 
+    def test_session_id_is_transcript_not_a_repository_path(self):
+        sid = "claude-code/771286ae-06bb-436d-9b47-5ac34c84270d"
+        self.assertEqual(self.ids([sid]), {sid: "session_transcript"})
+
     def test_session_text_is_transcript(self):
         got = self.ids(["Claude Code システムプロンプト（2026-09-06 のセッションで観測）"])
         self.assertEqual(list(got.values()), ["session_transcript"])

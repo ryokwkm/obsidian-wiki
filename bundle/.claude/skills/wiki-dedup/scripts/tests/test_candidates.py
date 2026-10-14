@@ -137,6 +137,17 @@ class TestScoring(VaultCase):
         })
         self.assertIn("alias-match", res["candidates"][0]["signals"])
 
+    def test_length_skew_is_flagged(self):
+        """長いページは短いページの trigram を多く含むので、長さの差が大きい対に印を付けること。"""
+        res = self.build({
+            "concepts/short.md": page("短い", BODY_A),
+            "concepts/long.md": page("長い", BODY_A + BODY_OTHER * 8),
+            "concepts/same.md": page("同じ長さ", BODY_B),
+        })
+        sig = {frozenset((r["a"], r["b"])): r["signals"] for r in res["candidates"]}
+        self.assertIn("length-skew", sig[frozenset(("concepts/long", "concepts/short"))])
+        self.assertNotIn("length-skew", sig[frozenset(("concepts/same", "concepts/short"))])
+
     def test_code_blocks_do_not_drive_the_score(self):
         """実装断片が共通するだけの対が上位に来ないこと。"""
         code = "\n```go\nfunc main() { fmt.Println(\"same snippet everywhere\") }\n```\n"

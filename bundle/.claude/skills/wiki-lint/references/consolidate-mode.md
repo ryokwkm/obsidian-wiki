@@ -4,21 +4,19 @@
 報告のみから**修復して報告**へ切り替える —— wiki が自分で治るように定期的に走る
 "dream cycle" である。
 
-## 安全の手順
+## 書く前と後の手順
 
-**必ず最初に dry-run で走らせる。** 何かを書く前に:
+**ユーザーに確認しない設計** —— 人の関門の代わりに、各 Action の判定条件と、
+取り消せる形で書くこと（適用前の HEAD ＋ 1 コミット ＋ レポート）が関門になる。
 
-1. lint の検査をすべて走らせる（`SKILL.md` の Check 0–13）。
-2. 予定している consolidate のアクションを構造化したリストで出力する（下の「dry-run の出力」を参照）。
-3. ユーザーに尋ねる: `"この N 件の変更を適用しますか？ [yes / no / 番号で選ぶ]"`。
-4. 明示的な確認を得てから書き込みに進む。ユーザーが番号で個々の
-   アクションを選んだら、それだけを適用する。番号は dry-run の表示順（Action 1 → 5 の順）に振った通し番号。
-5. ページを決してマージしない —— それには `wiki-dedup` を使う。`lifecycle` を決して書かない —— 行うのはリンク、
+1. lint の検査をすべて走らせ（`SKILL.md` の Check 0–13）、`SKILL.md` の「lint の後で」どおり `LINT` の行を書く（consolidate の実行も検査の実行である）。
+2. 適用するアクションを Action 1 → 5 の順に組み立てる。各 Action の判定条件を満たさないものは書かずに、レポートの「見送り」へ理由付きで残す。迷ったら見送る。
+3. `git -C "$OBSIDIAN_VAULT_PATH" rev-parse --short HEAD` を控える（`base`）。vault が git 管理でなければ、取り消しの道が無いので**適用せず**、組み立てた一覧をレポートだけに書いて止まる（log 行は件数のキーを全部 0・`skipped=S` で書く）。
+4. ページを決してマージしない —— それには `wiki-dedup` を使う。`lifecycle` を決して書かない —— 行うのはリンク、
    `tier` の降格、印を付けることだけ。
+5. 書き終えたら、触れたページ・レポート・`log.md` を**その応答のうちに 1 コミット**にする: `git -C "$OBSIDIAN_VAULT_PATH" add <触れたパスを列挙>` → `git -C "$OBSIDIAN_VAULT_PATH" commit -m "wiki-lint --consolidate <YYYY-MM-DD>: N 件"`（パスを列挙しない `add` は、並行する書き手の変更を巻き込むのでしない）。取り消しは `git -C "$OBSIDIAN_VAULT_PATH" revert <そのコミット>`。commit が通らなければ（permission で拒否される環境など）そこで止まる（`base` はレポートにある）—— 取り消しは `git -C "$OBSIDIAN_VAULT_PATH" checkout <base> -- <触れたパス>`。
 
-確認の要らない唯一の書き込みは、最後の `log.md` への 1 回の追記である。
-
-## consolidate のアクション（確認の後、この順に）
+## consolidate のアクション（この順に）
 
 ### Action 1: リンク切れを直す
 
@@ -67,19 +65,21 @@ Check 1 の各孤立ページについて、そこで挙げた 2 つの誤検知
 （§序列 / §序列外）から読む。値は集合として照合し、決して部分文字列として
 照合しない:
 
-- rank 5–6（人間が承認した段）で陳腐化 → 本文の先頭に足す: `> ⚠️ **陳腐化**: <date> に人間がこれを保証した。頼る前に確かめること。`
+- rank 5–6（人間が承認した段）で陳腐化 → 足す: `> ⚠️ **陳腐化**: <date> に人間がこれを保証した。頼る前に確かめること。`
 - rank 3–4（AI が確かめた段）で陳腐化 → 足す: `> ⚠️ **再検証**: この内容の証拠は <date> のもの。検査の再実行は安い。` **疑いではなく再検証として書く** —— 測定はその時点では正しかった
 - `index`（序列外）で陳腐化 → 足す: `> ⚠️ **古い可能性**: このページは他のページを索引しており、最後に触れられたのは <date>。`
 - それ以外 → コールアウトなし
 
-コールアウトは、まだ無いときだけ足す。
+コールアウトは、まだ無いときだけ足す。置き場はどれも H1 の直後（H1 が無ければ本文の 1 行目）。有無は本文を `^> ⚠️ \*\*(陳腐化|再検証|古い可能性)\*\*` の**行頭パターン**で grep して決める —— 語だけで探さない（「再検証」は普通の文にも出る）。
+
+注記を足しても `updated:` は進めない —— 注記は内容の更新ではなく、進めると Check 4（出典との比較）と `index` 段の陳腐化（どちらも `updated` で測る）が次回から鳴らなくなる。schema doc の「`updated` は編集のたびに設定する」のただ 1 つの例外。
 
 ### Action 4: tier の降格
 
 `tier: supporting`（または未設定）で、**入ってくるリンクが 1 以下**、かつ 90 日以上
 更新されていないページについて:
 - `tier: peripheral` にする。
-- ユーザーが見直せるよう、降格の一覧を出す。
+- 降格の一覧をレポートの「tier の降格」に書く。
 - `tier: core` のページは自動で降格しない —— それらは手で設定されたものだ。
 
 `≤ 1` はこのバンドルのどこでも降格の閾値だ（schema doc の
@@ -95,12 +95,14 @@ Check 1 の各孤立ページについて、そこで挙げた 2 つの誤検知
 
 ### Action 6: consolidate のレポートを書く
 
-すべてのアクションの後、`synthesis/consolidation-<YYYY-MM-DD>.md` にレポートを書く:
+すべてのアクションの後、`_maintenance/consolidate-<YYYY-MM-DD>.md` にレポートを書く。`_` で始まるディレクトリなので lint の走査の外で、
+`index.md` にも載せない —— 保守の記録で、知識ではない。確認を挟まないので、レポートがこの実行で何をしたかを
+人が読める唯一の記録になる（全差分は vault のコミットにある）:
 
 ```markdown
 ---
 title: consolidate レポート <YYYY-MM-DD>
-category: synthesis
+category: maintenance
 tags: [maintenance, consolidation]
 sources: []
 summary: wiki-lint --consolidate の <date> の実行から自動生成した consolidate レポート。
@@ -114,6 +116,8 @@ updated: <ISO timestamp>
 # consolidate レポート — <YYYY-MM-DD>
 
 ## 概要
+- base: <適用前の HEAD>（この実行のコミットは `git -C <vault> log -1 --grep='wiki-lint --consolidate <YYYY-MM-DD>'` で引き、`git revert` で取り消す）
+- 見送り: S 件（下の「見送り」）
 - 直したリンク切れ: N
 - 修飾した曖昧なリンク: Q
 - 足した相互参照: M
@@ -140,32 +144,21 @@ updated: <ISO timestamp>
 
 ## 矛盾のコールアウト
 - `concepts/scaling.md` — [[synthesis/efficiency]] との矛盾を指摘
+
+## 見送り
+- `project-a/b.md` — [[build-spec]] はどちらを指すか周りの文から決まらない（Action 1a）
 ```
 
 レポートのページは、ほかの新しいページと同じく `draft` である: 1 回の実行が何をしたかを述べるもので、
 その中の証拠は何も確かめていないので、決して `draft` より上の段を持たない。
 
-## dry-run の出力（書き込みの前に示す）
-
-```
-wiki-lint --consolidate — dry-run
-
-予定しているアクション（全 N 件）:
-[1] リンク切れの修正: concepts/foo.md:12 [[OldTarget]] → [[correct-target]]
-[2] 曖昧なリンクの修飾: project-a/a.md [[build-spec]] → [[project-a/build-spec]]
-[3] 相互参照の追加: concepts/baz.md ← [[concepts/alpha]]（孤立ページの救済）
-[4] 陳腐化のコールアウト: synthesis/old-analysis.md（lifecycle=verified、evidence_at から 208 日）
-[5] 再検証のコールアウト: project-a/calibration.md（lifecycle=tested、evidence_at から 95 日）
-[6] tier の降格: concepts/unused.md → peripheral（リンク 1 本・112 日更新なし）
-[7] 矛盾のコールアウト: concepts/scaling.md ↔ [[synthesis/efficiency]]
-
-この 7 件の変更を適用しますか？ [yes / no / 番号で選ぶ]
-```
+応答の末尾には「適用 N 件・見送り S 件（commit=<SHA>）」とレポートのパスを 1 行で報告する。
+SHA を書くのはここだけ —— レポートはこの実行のコミットに入るので、自分のコミットの SHA を書けない。
 
 ## consolidate モードの log エントリ
 
 ```
-- [TIMESTAMP] LINT_CONSOLIDATE links_fixed=N ambiguous_qualified=Q orphans_rescued=M stale_callouts=K tier_demotions=D contradiction_callouts=C report=synthesis/consolidation-YYYY-MM-DD.md
+- [TIMESTAMP] LINT_CONSOLIDATE links_fixed=N ambiguous_qualified=Q orphans_rescued=M stale_callouts=K tier_demotions=D contradiction_callouts=C skipped=S report=_maintenance/consolidate-YYYY-MM-DD.md
 ```
 
 `[TIMESTAMP]` は `date -u +%Y-%m-%dT%H:%M:%SZ` の出力 —— 実行して結果を

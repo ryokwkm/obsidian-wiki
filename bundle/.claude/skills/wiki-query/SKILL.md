@@ -87,9 +87,9 @@ vault を読むことがこの skill のコストの大半を占める。**質�
 QMD の transport は `$QMD_TRANSPORT` から選ぶ:
 
 - `mcp`（既定）: エージェントに設定された QMD の MCP ツールを使う。
-- `cli`: ローカルの qmd CLI を実行する。素の名前 `qmd` で呼び、`${QMD_CLI:-qmd}` は決して使わない: コマンドの許可リスト（allowlist）は変数展開の*前*のコマンド名で照合するので、変数の形では権限が黙って失われる。
+- `cli`: ローカルの qmd CLI を実行する。素の名前 `qmd` で呼び、`${QMD_CLI:-qmd}` は決して使わない: コマンドの許可リスト（allowlist）は変数展開の*前*のコマンド名で照合するので、変数の形では権限が黙って失われる。同じ理由で、`qmd` は**単体のコマンド**で叩く —— `cd …;`・パイプ・`&&`・`VAR=` の前置を付けない。付くと許可リストに一致せずサンドボックスの中で走り、GPU（Metal）の初期化に失敗して 0 件か lex だけの結果になる。
 
-🔴 **選んだ transport が使えなければ、諦める前にもう一方の transport を試す。** `qmd` の CLI は動くのに QMD の MCP サーバーが登録されていない環境もある —— この Step を飛ばさず CLI へ落ちる。どちらの transport も動かないとき（MCP ツールが無く、*かつ*使える `qmd` も無い、またはコマンドがエラーになる）に限り、QMD を飛ばして Step 3 へ進む。
+🔴 **選んだ transport が使えなければ、諦める前にもう一方の transport を試す。** `qmd` の CLI は動くのに QMD の MCP サーバーが登録されていない環境もある —— この Step を飛ばさず CLI へ落ちる。どちらの transport も動かないとき（MCP ツールが無く、*かつ*使える `qmd` も無い、またはコマンドがエラーになる。0 件や lex だけの結果は「動かない」ではない —— stderr に GPU・Metal・embedding の失敗が出ているなら、上の `cli` の箇条の形（単体のコマンド）に直して 1 回だけ走らせ直し、それでも同じなら lex だけの結果として使う。そのときは Step 3 で補う）に限り、QMD を飛ばして Step 3 へ進む。
 
 CLI へ落ちずに飛ばすのは小さな損失ではない: **意味検索のすべて** —— `vec:` による recall、HyDE による展開、reranking —— を捨て、字面どおりの `Grep` だけが残る。それでは "what is X like" に答えられず、概念を名前で呼ばずに説明しているページも見つけられない（日本語の vault では字面だけの経路の取りこぼしがさらに増える —— 拠り所となる語の境界が無い）。
 
@@ -146,7 +146,7 @@ CLI の出力に docid があれば、`qmd get "#docid"` で順位付きの文�
   qmd query "lex: <key terms>
   vec: <question rephrased as a description>" -c "$QMD_WIKI_COLLECTION" -c <extra-1> -c <extra-2> -n 8 --files
   ```
-  フラグを組み立てるのにループや `$(...)` は決して使わない —— `qmd` の周りにそのどれかがあるとコマンドが許可リストから外れる。`${QMD_CLI:-qmd}` と同じ罠だ。
+  フラグを組み立てるのにループや `$(...)` は決して使わない（上の `cli` の箇条と同じ罠 —— `qmd` の周りに何か付くとコマンドが許可リストから外れる）。
 - **MCP:** `collections: [<QMD_WIKI_COLLECTION>, <extra-1>, …]`（配列で、OR で照合する）を渡し、CLI と同じく 1 回のクエリでまとめて順位付けする。
 - **追加 collection のヒットを読む** —— `qmd://` のホスト部が collection 名を示す。それは `$OBSIDIAN_VAULT_PATH` の外にあるので、Step 3–4 の `Grep` と `Read` は届かない: `qmd get qmd://<collection>/<path>`（ページ全体）か `qmd get qmd://<collection>/<path>:<from>:<count>`（節。Step 3 に相当）で取り出す。`--files` の出力には行番号が無い。`<from>` を知るには、`--files` を付けずに `qmd search "<key terms>" -c <collection>` を走らせる —— 各ヒットの見出しが `qmd://<collection>/<path>:<line>` になっている。そのページの `[[wikilinks]]` は辿らない —— リンクはこの vault ではなく、そのページ自身の vault の中で解決される。
 - **引用するとき** —— `qmd://<collection>/<path>` と書き、決して `[[...]]` と書かない（wikilink はこの vault の中を指し、そこにそのページは無い）。

@@ -94,13 +94,14 @@ class StaleSourcesTest(unittest.TestCase):
                 "updated: 2026-01-01\nsources:\n"
                 "  - projects/proj\n  - progress.md\n  - dir/\n  - gone.md\n"
                 "  - https://example.com/a\n  - github.com/owner/repo (README)\n  - session 2026-01-01\n"
+                "  - claude-code/771286ae-06bb-436d-9b47-5ac34c84270d\n"
                 "  - concepts/q.md\n  - _source_docs/2026-01-01-x.md"
             ),
             "concepts/q.md": page("updated: 2026-01-01\nsources:\n  - projects/nocwd\n  - lib/x.sh"),
         }))
         self.assertEqual(rep["stale"], [])
         self.assertEqual({k: v["n"] for k, v in rep["skipped"].items()}, {
-            "no_base": 1, "missing": 1, "dir": 1, "living": 1, "wiki": 2, "url_or_text": 3,
+            "no_base": 1, "missing": 1, "dir": 1, "living": 1, "wiki": 2, "url_or_text": 4,
         })
         self.assertEqual(rep["skipped"]["no_base"]["examples"], [{"page": "concepts/q.md", "source": "lib/x.sh"}])
 

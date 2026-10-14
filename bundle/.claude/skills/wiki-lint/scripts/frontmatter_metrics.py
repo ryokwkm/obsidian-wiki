@@ -73,6 +73,8 @@ _FORUM_HOSTS = ("stackoverflow.com", "stackexchange.com", "news.ycombinator.com"
 _DOC_HOST_PREFIXES = ("docs.", "developer.", "developers.", "learn.")
 _EXTENSIONLESS_REPO_FILES = ("Makefile", "Dockerfile", "Justfile", "Rakefile", "Gemfile", "Brewfile")
 _WIKI_DIRS = ("concepts/","entities/", "skills/", "references/", "synthesis/", "journal/")
+# schema doc の会話の source_id（`<agent>/<session-id>`）。agent 名は持たず uuid の形で見る
+_SESSION_ID_RE = re.compile(r"^[a-z0-9-]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 _RESERVED_TAG_PREFIX = "visibility/"
 _HEADING_RE = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$", re.MULTILINE)
 # `§` の後ろの参照を切る位置。書き手は「§節名 の実測（…）」のように説明を続けるので、
@@ -320,7 +322,7 @@ def classify_one(src: str, project: str) -> tuple[str, str]:
         return f"repo:{home_repo(src)}", "repository"
     if src.startswith(_WIKI_DIRS) and src.endswith(".md"):
         return f"wiki:{src}", "llm_generated"
-    if re.search(r"session|セッション|会話", src, re.IGNORECASE):
+    if _SESSION_ID_RE.match(src) or re.search(r"session|セッション|会話", src, re.IGNORECASE):
         return src, "session_transcript"
     # `tools/dq (write.go / guard.go)` のように注記付きで書かれることがあるので先頭の語だけで判定する
     head = src.split()[0] if src.split() else ""

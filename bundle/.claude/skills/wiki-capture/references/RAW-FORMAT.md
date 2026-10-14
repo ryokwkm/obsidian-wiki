@@ -23,7 +23,7 @@ project: "<プロジェクト名か null>"
 base_confidence: 0.75
 lifecycle: draft                # 下限。raw のステージングは必ずここから始まる。段を決めるのは、ページが
                                 # `_raw/` から本ページへ仕立てられるとき（`~/.claude/doc/doc_wiki_lifecycle_rubric.md` に従う）
-lifecycle_changed: <YYYY-MM-DD>
+lifecycle_changed: <date -u +%Y-%m-%d の出力>
 provenance:
   extracted: 0.85
   inferred: 0.15

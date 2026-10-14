@@ -168,9 +168,9 @@ PDF を直接読む方へ**落ちる**。PageIndex のせいで取り込みを�
 QMD の transport を `$QMD_TRANSPORT` で選ぶ:
 
 - `mcp`（既定）: エージェントに設定された QMD の MCP ツールを使う。
-- `cli`: ローカルの qmd CLI を実行する。素の名前 `qmd` で呼び、`${QMD_CLI:-qmd}` は決して使わない: コマンドの許可リスト（allowlist）は変数展開の*前*のコマンド名で照合するので、変数の形では権限が黙って失われる。
+- `cli`: ローカルの qmd CLI を実行する。素の名前 `qmd` で呼び、`${QMD_CLI:-qmd}` は決して使わない: コマンドの許可リスト（allowlist）は変数展開の*前*のコマンド名で照合するので、変数の形では権限が黙って失われる。同じ理由で、`qmd` は**単体のコマンド**で叩く —— `cd …;`・パイプ・`&&`・`VAR=` の前置を付けない。付くと許可リストに一致せずサンドボックスの中で走り、GPU（Metal）の初期化に失敗して 0 件か lex だけの結果になる。
 
-**選んだ transport が使えなければ、諦める前にもう一方の transport を試す。** `qmd` の CLI は動くのに QMD の MCP サーバーが登録されていない環境もある —— この Step を飛ばさず CLI へ落ちる。どちらの transport も動かないとき（MCP ツールが無く、*かつ*使える `qmd` も無い、またはコマンドがエラーになる）に限り、QMD を飛ばして Step 2 へ進む。
+**選んだ transport が使えなければ、諦める前にもう一方の transport を試す。** `qmd` の CLI は動くのに QMD の MCP サーバーが登録されていない環境もある —— この Step を飛ばさず CLI へ落ちる。どちらの transport も動かないとき（MCP ツールが無く、*かつ*使える `qmd` も無い、またはコマンドがエラーになる。0 件や lex だけの結果は「動かない」ではない —— stderr に GPU・Metal・embedding の失敗が出ているなら、上の `cli` の箇条の形（単体のコマンド）に直して 1 回だけ走らせ直し、それでも同じなら lex だけの結果として使う）に限り、QMD を飛ばして Step 2 へ進む。
 
 MCP transport では:
 
@@ -232,7 +232,7 @@ QMD の結果で 3 本以上の論文が同じ概念に触れているなら、�
 ### Step 3: プロジェクトの範囲を決める
 
 ソースが特定のプロジェクトに属するなら:
-- プロジェクト固有の知識は `projects/<project-name>/<category>/` の下に置く
+- プロジェクト固有の知識は `projects/<project-name>/<category>/` の下に置く（vault に `projects/` ディレクトリが既にあるときだけ。無い vault では新設せず、トップの `<category>/` に置く）
 - 一般的な知識はグローバルのカテゴリのディレクトリに置く
 - プロジェクトの概要を `projects/<name>/<name>.md` に作成・更新する（プロジェクト名で付ける —— 決して `_project.md` にしない。Obsidian はファイル名をグラフのノードのラベルに使うため）
 
@@ -281,7 +281,7 @@ QMD の結果で 3 本以上の論文が同じ概念に触れているなら、�
 
   ## Updated Fields
   updated: <new ISO timestamp>
-  sources: [<new source added>]
+  sources: [<new source added>]   # リポジトリのファイルなら `projects/<name>` を先頭に置き、相対パスはその後ろ（持ち主が無いと lint が解決できない）
   ```
 - `index.md` と `log.md` は常にすぐ更新する（リスクの低い追跡用ファイル）。`hot.md` には、ステージングの書き込みが保留中であることを書く —— **`Edit` で Recent Activity に 1 行だけ。他の節には書かない**。
 - ステージングのページを書くときは `_staging/<category>/` のパスを使う —— ディレクトリが無ければ作る。
@@ -321,7 +321,7 @@ lifecycle: draft                # 下限。本文がページの主張の証拠�
                                 # `~/.claude/doc/doc_wiki_lifecycle_rubric.md` に従って昇格させ、
                                 # `lifecycle_evidence`（`§<見出し名>` で在処だけ —— ルーブリック
                                 # R5）と `evidence_at` を足す。近いページの段を写さない。
-lifecycle_changed: "<ISO date today>"
+lifecycle_changed: "<date -u +%Y-%m-%d の出力>"
 tier: supporting                # 新しいページの既定（schema doc の重要度の tier）
 ```
 

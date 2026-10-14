@@ -3,8 +3,9 @@
 # 監査を促し、あわせて派生ビュー（hot.md / index.md）のサイズメーターを出す。
 #
 # 設計の要（理由・棄却案・実測は vault [[concepts/wiki-kill-switch]] が正典）:
-#   - cron でなく「人がいるセッションの入口」で促す（dry-run → 明示確認と無人実行は噛み合わない）
-#   - 促すのは読み取り専用の監査モードだけ。修正の適用は促さない
+#   - cron でなく「セッションの入口」で促す（SessionStart のほかに LLM が走る入口が無い）
+#   - lint は `--consolidate`（検査して直し、レポートと vault の 1 コミットに残す）で促す。確認を挟まない設計
+#     （理由は vault の正典）。dedup は読み取り専用の監査だけを促し、`--merge` は促さない
 #   - 1 セッションで促すのは最も古い 1 種だけ
 #   - state ファイルは持たない（実行 = log.md への追記が、そのまま次の抑制になる）
 #
@@ -179,9 +180,13 @@ else
     echo "\`$(label "$VAULT")\` は **\`${BEST_SKILL}\` を ${BEST_DAYS} 日実行していない**（${BEST_LABEL}・閾値 ${BEST_LIMIT} 日）。"
 fi
 echo
-echo "このセッションで \`/${BEST_SKILL}\` を実行すること。**読み取り専用の監査**なので vault は変わらない。"
-echo "検出された問題の修正は促していない —— 適用するかはレポートを見てユーザーが判断する"
-echo "（\`wiki-lint --consolidate\` / \`wiki-dedup --merge\` は破壊的なので、勝手に走らせないこと）。"
+if [ "$BEST_SKILL" = wiki-lint ]; then
+    echo "このセッションで \`/wiki-lint --consolidate\` を実行すること。直せるものはユーザーに確認せずに直し、"
+    echo "\`_maintenance/\` のレポートと vault の 1 コミットに記録を残す（取り消しは \`git revert\`）。"
+else
+    echo "このセッションで \`/${BEST_SKILL}\` を実行すること。**読み取り専用の監査**なので vault は変わらない。"
+fi
+echo "（\`wiki-dedup --merge\` はページを統合するので、勝手に走らせないこと）。"
 echo
 echo "実行すると \`log.md\` に記録が入り、次は ${BEST_LIMIT} 日後まで促されない。"
 echo "他の種別も溜まっている場合は、1 セッションに 1 種ずつ順に出る。"

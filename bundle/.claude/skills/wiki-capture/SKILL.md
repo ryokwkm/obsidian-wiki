@@ -33,7 +33,7 @@ description: 現在の会話を、チャットの書き起こしではなく宣�
 
 5. リポジトリ名・ファイルパス・言及されたフレームワーク・エラーメッセージから**プロジェクトの文脈を推定する**。確実に推定できる最も具体的な名前を使い、できなければ `null`。
 
-6. **raw ファイルを書く** —— クラスタごとに `$OBSIDIAN_RAW_DIR/<ISO-date>-<slug>.md` を書く。frontmatter の完全な仕様、知見ブロックの本文構成、provenance と confidence のキャリブレーションは `references/RAW-FORMAT.md` を読む。クラスタごとに変わるフィールド: `title`、`tags`（2〜5 個。新しく作らず、`python3 ~/.claude/skills/wiki-capture/scripts/tag_vocabulary.py "$OBSIDIAN_VAULT_PATH"` が出す既存タグ（`タグ<TAB>ページ数` の行・多い順）から選ぶ。`^tags:` の grep は `tags:` の次の行から `- a` と並べるブロック形式を拾えないので使わない。`index.md` の `( #tag)` は任意なので語彙源にしない）、`summary`（200 字以内）、`project`（推定した名前か `null`）、`base_confidence` と `provenance.extracted` / `provenance.inferred` の配分（どちらも `references/RAW-FORMAT.md` のキャリブレーション表から取る —— 数字を当て推量しない）、`lifecycle_changed`（今日）、`sources`（`"<project> session (<YYYY-MM-DD>)"`。project が `null` なら `"session (<YYYY-MM-DD>)"`）。
+6. **raw ファイルを書く** —— クラスタごとに `$OBSIDIAN_RAW_DIR/<date -u +%Y-%m-%d>-<slug>.md` を書く。frontmatter の完全な仕様、知見ブロックの本文構成、provenance と confidence のキャリブレーションは `references/RAW-FORMAT.md` を読む。クラスタごとに変わるフィールド: `title`、`tags`（2〜5 個。新しく作らず、`python3 ~/.claude/skills/wiki-capture/scripts/tag_vocabulary.py "$OBSIDIAN_VAULT_PATH"` が出す既存タグ（`タグ<TAB>ページ数` の行・多い順）から選ぶ。`^tags:` の grep は `tags:` の次の行から `- a` と並べるブロック形式を拾えないので使わない。`index.md` の `( #tag)` は任意なので語彙源にしない）、`summary`（200 字以内）、`project`（推定した名前か `null`）、`base_confidence` と `provenance.extracted` / `provenance.inferred` の配分（どちらも `references/RAW-FORMAT.md` のキャリブレーション表から取る —— 数字を当て推量しない）、`lifecycle_changed`（今日）、`sources`（`"<project> session (<YYYY-MM-DD>)"`。project が `null` なら `"session (<YYYY-MM-DD>)"`）。
 
 7. **完了を伝える** —— ステージングしたファイルを列挙し、昇格させるには `/wiki-ingest` を実行するようユーザーに伝える:
    ```
@@ -89,7 +89,7 @@ Step 5 で内部リンクを書くときは、`~/.claude/doc/doc_wiki_schema.md`
 | `session` | 会話が複数の話題にまたがるときの、議論全体の要約 | `journal/` |
 | `skill` | やり方の知識・再現できる手順（コマンド・設定・回避策の手続き） | `skills/` |
 
-内容が明らかに特定のプロジェクトに属するなら（文脈やユーザーの言及から判断する）、代わりに `projects/<project-name>/<category>/` の下に置く。
+内容が明らかに特定のプロジェクトに属するなら（文脈やユーザーの言及から判断する）、代わりに `projects/<project-name>/<category>/` の下に置く —— ただし vault に `projects/` ディレクトリが既にあるときだけ。無い vault（1 リポジトリ専用で、全ページがトップの `<category>/` にある）では `projects/` を新設せず、トップの `<category>/` に置く。
 
 ## Step 3: 宣言的な知識として書き直す
 
@@ -129,15 +129,17 @@ updated: <ISO-8601 timestamp>
 summary: >-
   <1〜2 文・200 字以内で、「このページはどんな知識を持っているか？」に答える>
 provenance:
-  extracted: 0.X
-  inferred: 0.X
-  ambiguous: 0.X
+  extracted: <computed>         # 本文の ^[…] マーカーの実数から出す。references/RAW-FORMAT.md の表は _raw/ 専用で、ここへ持ち込まない
+  inferred: <computed>
+  ambiguous: <computed>
 base_confidence: 0.42           # 出典が会話ログ 1 本のときの、式の固定の出力。
                                 # 別個の出典が増えたら、`~/.claude/doc/doc_wiki_schema.md` の
                                 # confidence の式に従って計算し直す（`_raw/` の表からは決して取らない）
-lifecycle: draft                # 下限。キャプチャは、後の工程が本文を読んで
-                                # `~/.claude/doc/doc_wiki_lifecycle_rubric.md` に従って段を決めるまで、ここに留まる
-lifecycle_changed: <ISO date today>
+lifecycle: draft                # 下限。キャプチャは直前の会話を蒸留するので証拠は手元にある ——
+                                # `~/.claude/doc/doc_wiki_lifecycle_rubric.md` に従って同じ回のうちに昇格させ、
+                                # `lifecycle_evidence`（`§<見出し名>` で在処だけ）と `evidence_at` を足す。
+                                # 昇格しないページは draft のままで、この 2 つは要らない
+lifecycle_changed: <date -u +%Y-%m-%d の出力>
 tier: supporting                # 新しいページの既定（schema doc の重要度の tier）
 ---
 ```
@@ -253,7 +255,7 @@ tier: supporting                # 新しいページの既定（schema doc の�
 
 **`log.md`** —— 追記する:
 ```
-- [TIMESTAMP] CAPTURE type=<type> page="<path>" title="<title>"
+- [TIMESTAMP] CAPTURE pages_created=N pages_updated=M page="<path>" type=<type>
 ```
 
 `[TIMESTAMP]` は `date -u +%Y-%m-%dT%H:%M:%SZ` の出力 —— 実行して結果をそのまま貼る。手で書かない（理由: schema doc の `log.md`）。

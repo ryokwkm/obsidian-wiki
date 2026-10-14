@@ -102,6 +102,7 @@ updated: 2026-04-06T00:00:00Z
 | ディレクトリ | 置くもの | 書き手 |
 |---|---|---|
 | `_raw/` | 昇格待ちのクイックキャプチャの下書き | `wiki-capture --quick`（`wiki-ingest` が昇格させる） |
+| `_maintenance/` | `wiki-lint --consolidate` の実行レポート（保守の記録。index.md に載せない。`category: maintenance` はこの用途だけ） | `wiki-lint --consolidate` |
 | `_staging/` | `WIKI_STAGED_WRITES=true` のときのレビュー待ちページ | `wiki-ingest` |
 | `_archives/` | 作り直し・復元用の vault のスナップショット | アーカイブ操作 |
 | `_source_docs/` | **一次資料** —— 取り込んだすべてのローカルファイルの逐語コピー（git に commit 済みでその後変更の無いファイルは除く。それはコピーの代わりにリポジトリ相対パスと `source_commit` で参照する）。名前は `<YYYY-MM-DD>-<元のファイル名>`。vault のコピーが記録上の原本で、`sources:` のエントリと manifest のキーはここを指し、ファイルを読んだ元のパスは決して指さない（ダウンロードフォルダは消される。上の git の例外は別）。置き場は `OBSIDIAN_SOURCES_DIR` で変えられる | `wiki-ingest`（Step 1） |
@@ -170,7 +171,7 @@ updated: TIMESTAMP
 - [2024-03-17T10:52:08Z] REBUILD archived_to="_archives/..." previous_pages=87
 ```
 
-**タイムスタンプはすべて `date -u +%Y-%m-%dT%H:%M:%SZ` の出力** —— 実行して結果をそのまま貼る。手で書かない: 手で丸めた値（秒が `:00`）は実際の値と並べると順序が狂い、`tail -N` が誤った集合を返す。上の例がそれらしい秒を持っているのは、まさにこの理由による。
+**タイムスタンプはすべて `date -u +%Y-%m-%dT%H:%M:%SZ` の出力**、日付だけの欄（`lifecycle_changed`・`_raw/` のファイル名の日付など）は `date -u +%Y-%m-%d` の出力 —— 時計は UTC の 1 つ（JST の 0〜9 時は前日の日付になる。本文から取る `evidence_at` はルーブリックの例外）。実行して結果をそのまま貼る。手で書かない: 手で丸めた値（秒が `:00`）は実際の値と並べると順序が狂い、`tail -N` が誤った集合を返す。上の例がそれらしい秒を持っているのは、まさにこの理由による。
 
 ⚠️ **上の例のキーの集合は一部だけ（完全ではない）。** 書き込む各 skill が自分の動詞の完全なキー集合を持ち、それを自分自身の `SKILL.md` に書いている —— 特に `wiki-lint` は毎回の実行で自分のキーをすべて要求し、上の `LINT` 行はそのうち 3 つしか見せていない。形（`- [TIMESTAMP] VERB key=value …`）はここから写し、キーはその行を書く skill から取る。
 
@@ -649,7 +650,7 @@ lint に `--bucket <source_id>=<bucket>` で上書きさせ、表そのものは
 ### 事実: 昇格を書く主体は現状いない（降格は wiki-lint が書く）
 
 **昇格**（`core` への引き上げ）を書く skill は無い。**降格**（`peripheral`）だけは
-`wiki-lint --consolidate` が上の `≤1` / 90 日を条件に、dry-run と明示確認を経て書く
+`wiki-lint --consolidate` が上の `≤1` / 90 日を条件に、確認を挟まずに書き、レポート（`_maintenance/`）と vault の 1 コミットに記録する
 （`core` は手動設定とみなして自動降格しない）。**この閾値を持つ書き手は 1 つだけ。増やさないこと。**
 新規ページの `supporting` 既定は、ページを書く各 skill の雛形（wiki-ingest・URL 取り込み・wiki-update・wiki-capture・claude-history-ingest）が書く。
 既存の `tier:` 値は規則の外で付与されたものも混ざるが、読む側（`wiki-ingest` の更新判定・

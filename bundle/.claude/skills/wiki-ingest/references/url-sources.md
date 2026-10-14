@@ -170,7 +170,7 @@ base_confidence: <computed — see below>
 lifecycle: draft                # 下限 —— URL の取り込みが `sourced` になるのは、ソースの URL *と*
                                 # 取得日の両方を記録したときだけ。そうでなければここに留まる
                                 # (~/.claude/doc/doc_wiki_lifecycle_rubric.md)
-lifecycle_changed: "<ISO date today>"
+lifecycle_changed: "<date -u +%Y-%m-%d の出力>"
 tier: supporting                # 新しいページの既定（schema doc の重要度の tier）
 ---
 ```
@@ -196,7 +196,7 @@ provenance:
   ambiguous: 0.X
 base_confidence: <computed — see below>
 lifecycle: draft                # 上のプロジェクトモードの frontmatter と同じ規則
-lifecycle_changed: "<ISO date today>"
+lifecycle_changed: "<date -u +%Y-%m-%d の出力>"
 tier: supporting                # 新しいページの既定（schema doc の重要度の tier）
 ---
 ```
