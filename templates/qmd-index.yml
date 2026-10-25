@@ -8,6 +8,9 @@
 # hot.md / index.md も skill が Read する派生ビューなので検索には冗長。
 # _source_docs/ は ingest 元の原本コピー。蒸留ページと近重複なので同じ索引に入れると同じ枝を
 # 奪い合い、蒸留で直した数字が原本側から同じ重みで戻ってくる。原本へは蒸留ページの sources: から辿る。
+# `_` 接頭辞のディレクトリは doc_wiki_schema.md が「どの走査も飛ばす」と定めるが、qmd はここに
+# 列挙した名前しか外さない。`_` ディレクトリを増やしたらここにも足す（_maintenance/ は
+# wiki-lint --consolidate の実行レポート。保守の記録で知識ではない）。
 collections:
   my-vault:
     path: /path/to/your/vault
@@ -21,6 +24,7 @@ collections:
       - "_staging/**"
       - "_archives/**"
       - "_state/**"
+      - "_maintenance/**"
 models:
   embed: hf:ggml-org/embeddinggemma-300M-GGUF/embeddinggemma-300M-Q8_0.gguf
   generate: hf:tobil/qmd-query-expansion-1.7B-gguf/qmd-query-expansion-1.7B-q4_k_m.gguf
