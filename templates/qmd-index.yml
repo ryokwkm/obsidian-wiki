@@ -11,6 +11,8 @@
 # `_` 接頭辞のディレクトリは doc_wiki_schema.md が「どの走査も飛ばす」と定めるが、qmd はここに
 # 列挙した名前しか外さない。`_` ディレクトリを増やしたらここにも足す（_maintenance/ は
 # wiki-lint --consolidate の実行レポート。保守の記録で知識ではない）。
+# README.md は vault の案内（書き手・置き場・他の vault との線引き）で知識のページではない。
+# 複数の vault をまたいで検索すると各 vault の README が同じ語で上位を取り合う。
 collections:
   my-vault:
     path: /path/to/your/vault
@@ -19,6 +21,7 @@ collections:
       - "hot.md"
       - "index.md"
       - "log.md"
+      - "README.md"
       - "_raw/**"
       - "_source_docs/**"
       - "_staging/**"

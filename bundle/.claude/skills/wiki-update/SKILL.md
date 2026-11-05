@@ -103,6 +103,18 @@ projects/<project-name>/
 | ツール・サービス・人物 | `entities/` |
 | プロジェクトをまたぐ分析 | `synthesis/` |
 
+### 別のプロジェクトのコードから抜いた知識
+
+ページの出典（`sources:` や本文）が、このプロジェクトではなく**別のプロジェクトのリポジトリ**を指すとき（例: 業務のコードを読んで抜き出した書き方・作法を、個人の汎用プロジェクトの vault に置く）、そのプロジェクトのセッションからこのページは見えない —— wiki-query は自分の collection から探し、別の vault へは `QMD_EXTRA_COLLECTIONS` と、当たりが無いときに広げる検索でしか届かない。そこで、元のプロジェクトの vault の `index.md` に案内を 1 行残す:
+
+1. 元のプロジェクトの vault を辿る: そのプロジェクトの `.claude/settings*.json` の `OBSIDIAN_VAULT_PATH` / `QMD_WIKI_COLLECTION`、または `qmd collection list` の path。
+2. その vault の `index.md` の、ページのカテゴリに合う節へ `Edit` で 1 行足す（Step 6 と同じ理由で `Write` はしない）:
+   ```markdown
+   - qmd://<collection>/<path> — <このページの summary と同じ 1 文>
+   ```
+   `[[wikilink]]` は書かない —— vault をまたぐと解決しない（wiki-query は `qmd://` の行を `qmd get` で読む）。`qmd://` の行は wiki-lint の index の検査（リンクが解決するエントリだけを数える）に掛からない。
+3. **向きのガード:** 相手の vault が別の持ち主のもの（path の `$HOME` 直下のディレクトリが自分の vault と違う）なら、案内の 1 行にもこのページのタイトルと summary が写ることを踏まえ、**相手のプロジェクトが `QMD_EXTRA_COLLECTIONS` でこの collection を読んでいるときだけ**書く（読む許可が既に出ている向き）。読んでいなければ書かず、報告で「相手の設定に足せば届く」と伝える。どちらかの vault か プロジェクトに「書き写さない」規約（README・CLAUDE.md）があれば、それが勝つ。
+
 ### ページの書式
 
 すべてのページに YAML frontmatter を付ける。folded scalar 記法（`title: >-` / `summary: >-`）を使う —— 句読点（`:`、`#`、引用符）を含んでも、エスケープ規則なしでパーサーが安全に読める。中身は空白 2 つで字下げする:

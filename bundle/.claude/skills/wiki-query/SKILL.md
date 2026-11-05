@@ -64,7 +64,7 @@ vault を読むことがこの skill のコストの大半を占める。**質�
 
 *ページ本文を 1 つも開かずに*候補の集合を作る:
 
-- **`index.md` が最初のフィルタ —— grep し、読まない。** すべてのページが 1 行の説明とタグ付きで並んでいる。`Grep -n "<query-term>" $OBSIDIAN_VAULT_PATH/index.md` なら、関係するひと握りのエントリ行が数百バイトで返る。丸ごと読むのは、質問が wiki の全体の範囲についてのときか、grep が何も返さず、言い換える前にどんなカテゴリがあるかを見る必要があるときだけ。
+- **`index.md` が最初のフィルタ —— grep し、読まない。** すべてのページが 1 行の説明とタグ付きで並んでいる。`Grep -n "<query-term>" $OBSIDIAN_VAULT_PATH/index.md` なら、関係するひと握りのエントリ行が数百バイトで返る。丸ごと読むのは、質問が wiki の全体の範囲についてのときか、grep が何も返さず、言い換える前にどんなカテゴリがあるかを見る必要があるときだけ。`qmd://` で始まるエントリは別の vault のページへの案内 —— `[[wikilink]]` ではないので `Read` では開けず、`qmd get qmd://<collection>/<path>` で読む（Step 2b の追加 collection と同じ扱い）。
 - `Grep` でページの **frontmatter だけ**を走査し、title・tag・alias・summary の一致を探す。vault の `.md` ファイルに絞った `^(title|tags|aliases|summary):` のようなパターンは、本文の grep よりはるかに安い。
 - 上位 5〜10 件の候補ページのパスを集め、次の順で並べる:
   1. title か alias の完全一致
@@ -151,6 +151,15 @@ CLI の出力に docid があれば、`qmd get "#docid"` で順位付きの文�
 - **追加 collection のヒットを読む** —— `qmd://` のホスト部が collection 名を示す。それは `$OBSIDIAN_VAULT_PATH` の外にあるので、Step 3–4 の `Grep` と `Read` は届かない: `qmd get qmd://<collection>/<path>`（ページ全体）か `qmd get qmd://<collection>/<path>:<from>:<count>`（節。Step 3 に相当）で取り出す。`--files` の出力には行番号が無い。`<from>` を知るには、`--files` を付けずに `qmd search "<key terms>" -c <collection>` を走らせる —— 各ヒットの見出しが `qmd://<collection>/<path>:<line>` になっている。そのページの `[[wikilinks]]` は辿らない —— リンクはこの vault ではなく、そのページ自身の vault の中で解決される。
 - **引用するとき** —— `qmd://<collection>/<path>` と書き、決して `[[...]]` と書かない（wikilink はこの vault の中を指し、そこにそのページは無い）。
 - QMD が使えなければ、追加 collection はまったく検索できない（grep の経路はこの vault しか覆わない）—— 何も無かったかのように匂わせず、回答でそう述べる。
+
+**当たりが無ければ、読んでよい collection を全部探す（1 回だけ）:**
+
+自分の collection と `QMD_EXTRA_COLLECTIONS` を探した結果が **0 件**か、**返ってきたタイトルと抜粋が質問の主題に触れていない**（上の「それで質問に完全に答えられるなら」と同じ判断）ときは、collection を広げてもう 1 回だけ検索する。別のプロジェクトのコードから抜いた知識は、そのプロジェクトの vault ではなく書いた側の vault にある —— 設定に並べておけない組み合わせを拾うのがこの段だ。**score では判断しない**: 答えの無い collection でも rerank は 1 位に 1.0 を付け、コサイン類似度も答えの有無で分かれない（実測で、答えの無い collection の 1 位が 0.58・ある collection の 1 位が 0.60）。
+
+- **範囲:** `qmd collection list` を読み、読んでよい collection を `-c <name>` で**リテラルに**並べる（MCP なら `collections:` の配列）。読んでよいのは、**path の `$HOME` 直下のディレクトリが自分の vault（`$OBSIDIAN_VAULT_PATH`）と同じ collection** だけ。vault の置き場が分かれているのは持ち主（会社・個人など）が違うからで、別の持ち主の vault を読むと答えが wiki-update でこの vault へ書き写される。その境界は `QMD_EXTRA_COLLECTIONS` に明示されたとき（持ち主の判断で足した例外）にしか越えない —— この段で勝手に越えない。
+- **1 回だけ**。同じモードのコマンドで `-c` だけ増やす。
+- 別のプロジェクトの似たページ（設計書・雛形）が本命より上に来る（実測で、別プロジェクトの設計書 0.88・本命 0.62）。タイトルで本命を選び、score の順に読まない。
+- 当たりの読み方と引用は上の追加 collection と同じ（`qmd get qmd://<collection>/<path>`・`qmd://` で引用・その vault の `[[wikilinks]]` は辿らない）。回答では **参照した他の vault** に並べ、設定に無い collection から見つけたと 1 行添える（`QMD_EXTRA_COLLECTIONS` に足すかは持ち主が決める）。
 
 ### Step 3: 節だけ読む（中程度のコスト —— Step 2/2b で決着しないときだけ）
 
@@ -265,7 +274,7 @@ wiki の中身から回答を組み立てる:
 >
 > **参照したページ:** [[page-a]], [[page-b]], [[page-c]]
 >
-> **参照した他の vault:** `qmd://<collection>/<path>` —— 追加の collection が寄与したときだけ（Step 2b）
+> **参照した他の vault:** `qmd://<collection>/<path>` —— 追加の collection か、当たりが無くて広げた検索が寄与したときだけ（Step 2b。設定に無い collection なら、そう書き添える）
 >
 > **欠落:** [関係しそうだが wiki が扱っていないこと]
 >
