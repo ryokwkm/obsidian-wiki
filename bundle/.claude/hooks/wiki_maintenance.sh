@@ -5,7 +5,8 @@
 # 設計の要（理由・棄却案・実測は vault [[concepts/wiki-kill-switch]] が正典）:
 #   - cron でなく「セッションの入口」で促す（SessionStart のほかに LLM が走る入口が無い）
 #   - lint は `--consolidate`（検査して直し、レポートと vault の 1 コミットに残す）で促す。確認を挟まない設計
-#     （理由は vault の正典）。dedup は読み取り専用の監査だけを促し、`--merge` は促さない
+#     （理由は vault の正典）。dedup は監査だけを促し、`--merge` は促さない。監査は作業中のセッションの
+#     文脈を使わず、候補ページの全文読みで文脈を食うだけなので、sonnet のサブエージェントに回させる
 #   - 1 セッションで促すのは最も古い 1 種だけ
 #   - state ファイルは持たない（実行 = log.md への追記が、そのまま次の抑制になる）
 #
@@ -184,7 +185,8 @@ if [ "$BEST_SKILL" = wiki-lint ]; then
     echo "このセッションで \`/wiki-lint --consolidate\` を実行すること。直せるものはユーザーに確認せずに直し、"
     echo "\`_maintenance/\` のレポートと vault の 1 コミットに記録を残す（取り消しは \`git revert\`）。"
 else
-    echo "このセッションで \`/${BEST_SKILL}\` を実行すること。**読み取り専用の監査**なので vault は変わらない。"
+    echo "このセッションで \`/${BEST_SKILL}\` の監査を、**sonnet のサブエージェント**（\`Agent\` に \`model: \"sonnet\"\`。fork は不可）に回させること。"
+    echo "子への渡し方と戻った後の確認は SKILL.md の「着手前に」。監査も \`layered\` の辺と \`log.md\` の 1 行を vault に書く。"
 fi
 echo "（\`wiki-dedup --merge\` はページを統合するので、勝手に走らせないこと）。"
 echo
